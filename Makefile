@@ -66,4 +66,6 @@ UNIT_CFLAGS := -std=gnu99 -g -O1 -Wall -fsanitize=address,undefined -fno-omit-fr
 unit-test:
 	@mkdir -p tests/unit/build
 	$(CC) $(UNIT_CFLAGS) -o tests/unit/build/test_patsel tests/unit/test_patsel.c $(SRC_DIR)/gpatsel.c -lm
+	$(CC) $(UNIT_CFLAGS) -o tests/unit/build/test_instrmodel tests/unit/test_instrmodel.c $(SRC_DIR)/ginstrmodel.c -lm
 	ASAN_OPTIONS=detect_leaks=0 ./tests/unit/build/test_patsel
+	ASAN_OPTIONS=detect_leaks=0 ./tests/unit/build/test_instrmodel
