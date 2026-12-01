@@ -73,3 +73,9 @@ jobs:
       - name: Run smoke tests (sanitized)
         timeout-minutes: 1
         run: bash tests/integration/smoke.sh linux/ ""
+
+      - name: Run unit tests (sanitized)
+        timeout-minutes: 2
+        run: make unit-test
+        env:
+          CC: gcc-16

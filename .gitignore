@@ -8,6 +8,9 @@ linux/
 win32/*.exe
 win32/*.dll
 
+# Unit test binaries
+tests/unit/build/
+
 # Generated source
 src/goatdata.c
 src/gt2stereo.dat
