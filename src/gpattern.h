@@ -61,6 +61,8 @@ typedef struct {
 	int epmarkchn;
 	int epmarkstart;
 	int epmarkend;
+	int epmarkchnfrom;	// gpatsel.c: epmarkchn value the multi-channel block belongs to
+	int epmarkchnto;	// gpatsel.c: far edge display channel of block, -1 = single channel
 
 	int highlightLoopStart;
 	int highlightLoopEnd;

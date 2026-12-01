@@ -60,6 +60,12 @@ void onlinehelp(int standalone,int context,GTOBJECT *gt)
     "BACKQUOTE Select channel",
     "SHIFT+SPC Play from cursor pos",
     "SHIFT+CRSR Mark pattern",
+    "MOUSE DRAG Mark block across channels",
+    "SHIFT+CLICK Extend mark from cursor",
+    "CTRL+SHIFT+A Mark all channels",
+    "DEL Clear block (cursor inside mark)",
+    "CTRL+SHIFT+I Interpolate notes/cmd data",
+    "CTRL+SHIFT+V Mix-paste (fill empty only)",
     "SHIFT+Q,W Transpose half/octave up",
     "SHIFT+A,S Transpose half/octave down",
     "SHIFT+E,R Copy,paste effects",
@@ -110,6 +116,11 @@ void onlinehelp(int standalone,int context,GTOBJECT *gt)
     "SHIFT+X,C,V Cut,copy,paste instr./table",
     "SHIFT+DEL Delete instrument+tabledata",
     "SHIFT+RET Convert vibrato parameter",
+    "CTRL+SHIFT+F7 (or >>) Visual editor:",
+    " drag/wheel values, click bars & bits,",
+    " right-click table pointer = go to table",
+    " WAVE/PULSE/FILTER tabs: simulated table",
+    " graph + decoded steps; click graph=step",
     NULL
   };
 

@@ -561,7 +561,11 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		break;
 
 	case KEY_I:
-		if (shiftOrCtrlPressed)
+		if (bothShiftAndCtrlPressed)
+		{
+			patSelInterpolate(gt);
+		}
+		else if (shiftOrCtrlPressed)
 		{
 			int d, e;
 			char temp;
@@ -623,7 +627,9 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 	case KEY_Q:
 		if (shiftOrCtrlPressed)
 		{
-			if (editorInfo.epmarkchn != -1)
+			if (patSelIsMulti())
+				patSelTranspose(gt, 1);
+			else if (editorInfo.epmarkchn != -1)
 			{
 				int mc2 = getActualChannel(editorInfo.esnum, editorInfo.epmarkchn);	// 0-12
 
@@ -661,11 +667,16 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		break;
 
 	case KEY_A:
-		if (ctrlpressed)
+		if (bothShiftAndCtrlPressed)
+		{
+			patSelSelectAll(gt);		// select all channels, whole pattern
+		}
+		else if (ctrlpressed)
 		{
 			int c2 = getActualChannel(editorInfo.esnum, editorInfo.epchn);
 			if ((editorInfo.epmarkchn != gt->masterLoopChannel) || (editorInfo.eppos != editorInfo.epmarkend))
 			{
+				patSelDropMulti();
 				editorInfo.epmarkchn = gt->masterLoopChannel;	//  editorInfo.epchn;
 				editorInfo.epmarkstart = 0;
 				editorInfo.epmarkend = pattlen[gt->editorUndoInfo.editorInfo[c2].epnum];
@@ -673,7 +684,9 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		}
 		else if (shiftpressed)		// was shiftOrCtrlPressed. Changed to SHIFT to free up Ctrl_A for select all.
 		{
-			if (editorInfo.epmarkchn != -1)
+			if (patSelIsMulti())
+				patSelTranspose(gt, -1);
+			else if (editorInfo.epmarkchn != -1)
 			{
 				int mc2 = getActualChannel(editorInfo.esnum, editorInfo.epmarkchn);	// 0-12
 
@@ -713,7 +726,9 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 	case KEY_W:
 		if (shiftOrCtrlPressed)
 		{
-			if (editorInfo.epmarkchn != -1)
+			if (patSelIsMulti())
+				patSelTranspose(gt, 12);
+			else if (editorInfo.epmarkchn != -1)
 			{
 				int mc2 = getActualChannel(editorInfo.esnum, editorInfo.epmarkchn);	// 0-12
 
@@ -767,7 +782,9 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		{
 			if (!ctrlpressed)
 			{
-				if (editorInfo.epmarkchn != -1)
+				if (patSelIsMulti())
+					patSelTranspose(gt, -12);
+				else if (editorInfo.epmarkchn != -1)
 				{
 					int mc2 = getActualChannel(editorInfo.esnum, editorInfo.epmarkchn);	// 0-12
 
@@ -890,6 +907,7 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		{
 			if (editorInfo.epmarkchn == -1)
 			{
+				patSelDropMulti();
 				editorInfo.epmarkchn = gt->masterLoopChannel;	//editorInfo.epchn;
 				editorInfo.epmarkstart = 0;
 				editorInfo.epmarkend = pattlen[gt->editorUndoInfo.editorInfo[c2].epnum] - 1;
@@ -903,6 +921,12 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 
 		if (shiftOrCtrlPressed)
 		{
+			if (patSelIsMulti())
+			{
+				patSelCopy(gt, jrawkey == KEY_X);
+				return;
+			}
+			patSelInvalidateClipboard();	// legacy single-channel copy becomes the paste source
 			if (editorInfo.epmarkchn != -1)
 			{
 				int mc2 = getActualChannel(editorInfo.esnum, editorInfo.epmarkchn);	// 0-12
@@ -985,7 +1009,29 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		break;
 
 	case KEY_V:
-		if ((shiftOrCtrlPressed) && (patterncopyrows))
+		if ((shiftOrCtrlPressed) && patSelHasClipboard())
+		{
+			patSelPaste(gt, bothShiftAndCtrlPressed);	// Ctrl+Shift+V = mix paste
+		}
+		else if ((bothShiftAndCtrlPressed) && (patterncopyrows))
+		{
+			// Mix paste of a legacy single-channel copy: only fill empty fields
+			for (c = 0; c < patterncopyrows; c++)
+			{
+				unsigned char *dst;
+				if (editorInfo.eppos >= pattlen[gt->editorUndoInfo.editorInfo[c2].epnum]) break;
+				dst = &pattern[gt->editorUndoInfo.editorInfo[c2].epnum][editorInfo.eppos * 4];
+				if (dst[0] == REST) dst[0] = patterncopybuffer[c * 4];
+				if (dst[1] == 0) dst[1] = patterncopybuffer[c * 4 + 1];
+				if (dst[2] == 0 && dst[3] == 0)
+				{
+					dst[2] = patterncopybuffer[c * 4 + 2];
+					dst[3] = patterncopybuffer[c * 4 + 3];
+				}
+				editorInfo.eppos++;
+			}
+		}
+		else if ((shiftOrCtrlPressed) && (patterncopyrows))
 		{
 			for (c = 0; c < patterncopyrows; c++)
 			{
@@ -1000,6 +1046,12 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 		break;
 
 	case KEY_DEL:
+		if (!shiftOrCtrlPressed && editorInfo.eppos < pattlen[gt->editorUndoInfo.editorInfo[c2].epnum]
+			&& patSelContains(editorInfo.epchn, editorInfo.eppos))
+		{
+			patSelClear(gt);		// OpenMPT-style: Del clears the selected block
+			break;
+		}
 		if (editorInfo.epmarkchn == editorInfo.epchn)
 			editorInfo.epmarkchn = -1;
 
@@ -1351,7 +1403,8 @@ void patterncommands(GTOBJECT *gt, int midiNote)
 			}
 		}
 	}
-	editorInfo.epview = editorInfo.eppos - VISIBLEPATTROWS / 2;
+	if (!patSelFreezeView)
+		editorInfo.epview = editorInfo.eppos - VISIBLEPATTROWS / 2;
 }
 
 
@@ -1367,6 +1420,7 @@ int patterndown(GTOBJECT *gt)
 
 		if ((editorInfo.epmarkchn != gt->masterLoopChannel) || (editorInfo.eppos != editorInfo.epmarkend))
 		{
+			patSelDropMulti();
 			editorInfo.epmarkchn = gt->masterLoopChannel;	//  editorInfo.epchn;
 			editorInfo.epmarkstart = editorInfo.epmarkend = editorInfo.eppos;
 		}
@@ -1402,6 +1456,7 @@ int patternup(GTOBJECT *gt)
 
 		if ((editorInfo.epmarkchn != gt->masterLoopChannel) || (editorInfo.eppos != editorInfo.epmarkend))
 		{
+			patSelDropMulti();
 			editorInfo.epmarkchn = gt->masterLoopChannel;
 			editorInfo.epmarkstart = editorInfo.epmarkend = editorInfo.eppos;
 		}

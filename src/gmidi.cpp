@@ -24,10 +24,25 @@ RtMidiIn *midiin;
 
 bool portOpen = false;
 
+// RtMidi throws when the platform MIDI system is unavailable (e.g. Linux without
+// /dev/snd/seq: containers, WSL, headless CI). Run without MIDI instead of aborting.
+static RtMidiIn *createMidiIn()
+{
+	try {
+		return new RtMidiIn();
+	}
+	catch (RtMidiError &error) {
+		return NULL;
+	}
+}
+
 int initMidi(int midiPort)
 {
-	midiin = new RtMidiIn();
+	if (midiin == NULL)
+		midiin = createMidiIn();
 	portOpen = false;
+	if (midiin == NULL)
+		return 0;
 
 	// Check available ports.
 	unsigned int nPorts = midiin->getPortCount();
@@ -53,6 +68,8 @@ int test = 0;
 int checkForMidiInput(MIDI_MESSAGE *m,int midiPort)
 {
 	m->size = 0;
+	if (midiin == NULL)
+		return 0;
 	if (portOpen)
 	{
 		int nDevices = midiin->getPortCount();
@@ -81,7 +98,10 @@ int checkForMidiInput(MIDI_MESSAGE *m,int midiPort)
 	}
 	else
 	{
-		midiin = new RtMidiIn();
+		RtMidiIn *newMidiIn = createMidiIn();
+		if (newMidiIn == NULL)
+			return 0;
+		midiin = newMidiIn;
 
 		unsigned int nPorts = midiin->getPortCount();
 		if (nPorts > 0)
@@ -99,12 +119,16 @@ int checkForMidiInput(MIDI_MESSAGE *m,int midiPort)
 
 unsigned int getPortCount()
 {
+	if (midiin == NULL)
+		return 0;
 	return  midiin->getPortCount();
 }
 
 char* getPortName(int portNumber)
 {
 	std::string str;
+	if (midiin == NULL)
+		return NULL;
 	try {
 		str = midiin->getPortName(portNumber);
 	}
