@@ -31,6 +31,8 @@
 #include "ginstr.h"
 #include "ginstrmodel.h"
 #include "ginstrview.h"
+#include "gtablemodel.h"
+#include "gtableview.h"
 #include "gtable.h"
 #include "ginfo.h"
 #include "gundo.h"

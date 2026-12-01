@@ -56,9 +56,9 @@ static const IVITEM items[] =
 	{ UI_TOGGLE, { IVF_BIT, OFS(gatetimer), 6, 1, 1 }, RX + 24, 24, 8, "GATE OFF", "Gate-off before note. Off+wave 00=legato", -1 },
 	{ UI_HEX, { IVF_BYTE, OFS(gatetimer), 0, 0xff, 0 }, RX + 34, 24, 2, NULL, "HR/Gate timer raw value", -1 },
 
-	{ UI_HEX, { IVF_BYTE, PTR(WTBL), 0, 0xff, 0 }, RX + 5, 27, 2, NULL, "Wavetable start. Right-click: go to it", WTBL },
-	{ UI_HEX, { IVF_BYTE, PTR(PTBL), 0, 0xff, 0 }, RX + 15, 27, 2, NULL, "Pulsetable start. Right-click: go to it", PTBL },
-	{ UI_HEX, { IVF_BYTE, PTR(FTBL), 0, 0xff, 0 }, RX + 26, 27, 2, NULL, "Filtertable start. Right-click: go to it", FTBL },
+	{ UI_HEX, { IVF_BYTE, PTR(WTBL), 0, 0xff, 0 }, RX + 5, 27, 2, NULL, "Wavetable start. Right-click: open it", WTBL },
+	{ UI_HEX, { IVF_BYTE, PTR(PTBL), 0, 0xff, 0 }, RX + 15, 27, 2, NULL, "Pulsetable start. Right-click: open it", PTBL },
+	{ UI_HEX, { IVF_BYTE, PTR(FTBL), 0, 0xff, 0 }, RX + 26, 27, 2, NULL, "Filtertable start. Right-click: open it", FTBL },
 	{ UI_HEX, { IVF_BYTE, PTR(STBL), 0, 0xff, 0 }, RX + 10, 28, 2, NULL, "Vibrato speedtable index. RMB: go to it", STBL },
 	{ UI_HEX, { IVF_BYTE, OFS(vibdelay), 0, 0xff, 0 }, RX + 20, 28, 2, NULL, "Vibrato delay in ticks (00 = off)", -1 },
 	{ UI_HEX, { IVF_BYTE, OFS(pan), 0, 0xff, 0 }, RX + 29, 28, 2, NULL, "Stereo pan", -1 },
@@ -74,6 +74,34 @@ static struct
 } drag;
 
 static int pendingWheel = 0;
+
+// Tabs: page 0 = instrument, 1..3 = wave / pulse / filter table (table index = page - 1)
+#define TAB_Y 2
+static int page = 0;
+static int drawnPage = -1;
+static const struct { int x, w; const char *text; } tabs[4] =
+{
+	{ RX + 0, 7, " INSTR " }, { RX + 8, 6, " WAVE " }, { RX + 15, 7, " PULSE " }, { RX + 23, 8, " FILTER " },
+};
+
+static void drawTabs(void)
+{
+	for (int t = 0; t < 4; t++)
+	{
+		int hot = mousey == TAB_Y && mousex >= tabs[t].x && mousex < tabs[t].x + tabs[t].w;
+		int c = t == page ? getColor(TOPBAR_FOREGROUND, TOPBAR_BACKGROUND)
+			: getColor(hot ? CORDER_INST_TABLE_EDITING : CINFO_FOREGROUND, CPATTERN_BACKGROUND2);
+		printtext(tabs[t].x, TAB_Y, c, tabs[t].text);
+	}
+}
+
+static int tabAt(int x, int y)
+{
+	for (int t = 0; t < 4; t++)
+		if (y == TAB_Y && x >= tabs[t].x && x < tabs[t].x + tabs[t].w)
+			return t;
+	return -1;
+}
 static int listTop = 1;
 static int lastEinum = -1;
 static int wasShown = 0;
@@ -97,7 +125,7 @@ void instrViewToggle(void)
 
 int instrViewDragging(void)
 {
-	return drag.active;
+	return drag.active || tableViewDragging();
 }
 
 static int inView(int x, int y)
@@ -294,6 +322,8 @@ void instrViewHide(void)
 	{
 		wasShown = 0;
 		drag.active = 0;
+		drawnPage = -1;
+		tableViewHide();
 		overlaySet(0, 0, 0, 0, NULL);
 		fillArea(IV_X, IV_Y, IV_W, IV_H, getColor(CTITLES_FOREGROUND, CGENERAL_BACKGROUND), 32);
 	}
@@ -317,6 +347,20 @@ void instrViewDraw(GTOBJECT *gt)
 	printtext(IV_X, IV_Y, getColor(TOPBAR_FOREGROUND, TOPBAR_BACKGROUND), buf);
 
 	drawList();
+	drawTabs();
+
+	if (page != drawnPage)	// clear the right-hand page when switching tabs
+	{
+		drawnPage = page;
+		graphAdsr = -1;
+		tableViewHide();
+		fillArea(RX, TAB_Y + 1, IV_X + IV_W - RX, IV_Y + IV_H - TAB_Y - 1, getColor(CTITLES_FOREGROUND, CGENERAL_BACKGROUND), 32);
+	}
+	if (page)
+	{
+		tableViewDraw(page - 1, RX);
+		return;
+	}
 
 	if (ins)
 		snprintf(buf, sizeof(buf), "INSTR %02X  %-16s  used:%-4d", editorInfo.einum, ins->name, instrumentCount[editorInfo.einum]);
@@ -397,6 +441,11 @@ static void applyWheel(int wheel)
 		lastEinum = editorInfo.einum;	// don't snap back to the selection
 		return;
 	}
+	if (page && mousex >= RX)
+	{
+		tableViewWheel(page - 1, RX, wheel);
+		return;
+	}
 
 	int i = itemAt(mousex, mousey);
 	if (i < 0 || !ins || items[i].style == UI_TOGGLE)
@@ -446,6 +495,11 @@ int instrViewMouse(GTOBJECT *gt)
 
 	if (!mouseb)
 	{
+		if (tableViewDragging())
+		{
+			tableViewRelease();
+			return 1;
+		}
 		if (drag.active)
 		{
 			drag.active = 0;	// release: docommand records one undo step for the whole drag
@@ -453,6 +507,9 @@ int instrViewMouse(GTOBJECT *gt)
 		}
 		return 0;
 	}
+
+	if (tableViewDragging())
+		return tableViewDrag(page - 1);
 
 	if (drag.active)
 	{
@@ -475,6 +532,12 @@ int instrViewMouse(GTOBJECT *gt)
 		return 0;
 
 	// new press
+	int t = tabAt(mousex, mousey);
+	if (t >= 0)
+	{
+		page = t;
+		return 1;
+	}
 	if (mousex >= IV_X && mousex < IV_X + 17 && mousey >= LIST_Y)
 	{
 		int n = listTop + (mousey - LIST_Y);
@@ -482,6 +545,9 @@ int instrViewMouse(GTOBJECT *gt)
 			gotoinstr(n);
 		return 1;
 	}
+
+	if (page && mousex >= RX)
+		return tableViewPress(page - 1, RX);
 
 	int i = itemAt(mousex, mousey);
 	if (i < 0 || !ins)
@@ -499,6 +565,8 @@ int instrViewMouse(GTOBJECT *gt)
 			editorInfo.eipos = 2 + it->table;
 			rawkey = KEY_ENTER;
 			key = 0;
+			if (it->table != STBL)
+				page = it->table + 1;	// show the matching visual table page
 		}
 		return 1;
 	}

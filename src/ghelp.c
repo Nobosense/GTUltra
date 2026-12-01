@@ -119,6 +119,8 @@ void onlinehelp(int standalone,int context,GTOBJECT *gt)
     "CTRL+SHIFT+F7 (or >>) Visual editor:",
     " drag/wheel values, click bars & bits,",
     " right-click table pointer = go to table",
+    " WAVE/PULSE/FILTER tabs: simulated table",
+    " graph + decoded steps; click graph=step",
     NULL
   };
 

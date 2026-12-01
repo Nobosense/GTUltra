@@ -1339,7 +1339,7 @@ void docommand(void)
 
 	case EDIT_TABLES:
 
-		if (mouseTrackModify(EDIT_TABLES))
+		if (!instrViewDragging() && mouseTrackModify(EDIT_TABLES))	// a view drag is recorded as one undo step on release
 		{
 			undoAreaSetCheckForChange(UNDO_AREA_INSTRUMENTS, editorInfo.einum, UNDO_AREA_DIRTY_CHECK);
 			undoAreaSetCheckForChange(UNDO_AREA_TABLES + editorInfo.etnum, 0, UNDO_AREA_DIRTY_CHECK);	// left table
