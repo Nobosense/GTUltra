@@ -26,6 +26,7 @@
 #include "greloc.h"
 #include "gfile.h"
 #include "gpattern.h"
+#include "gpatsel.h"
 #include "gorder.h"
 #include "ginstr.h"
 #include "gtable.h"

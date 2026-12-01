@@ -666,22 +666,10 @@ void displayPattern6Chn(GTOBJECT *gt)
 			int color = getColor(CPATTERN_FOREGROUND1, CPATTERN_BACKGROUND1);
 
 
-			if (c2 == editorInfo.epmarkchn)
+			if (patSelContains(c2, p))	// single-channel mark or multi-channel block (gpatsel.c)
 			{
-
-				if (editorInfo.epmarkstart <= editorInfo.epmarkend)
-				{
-					if ((p >= editorInfo.epmarkstart) && (p <= editorInfo.epmarkend))
-					{
-						color = getColor(CSELECT_TO_COPY_FOREGROUND, CSELECT_TO_COPY_BACKGROUND);
-						colorNoChange++;
-					}
-				}
-				else if ((p <= editorInfo.epmarkstart) && (p >= editorInfo.epmarkend))
-				{
-					color = getColor(CSELECT_TO_COPY_FOREGROUND, CSELECT_TO_COPY_BACKGROUND);
-					colorNoChange++;
-				}
+				color = getColor(CSELECT_TO_COPY_FOREGROUND, CSELECT_TO_COPY_BACKGROUND);
+				colorNoChange++;
 			}
 
 
@@ -1108,22 +1096,10 @@ void displayPattern3Chn(GTOBJECT *gt)
 
 			int color = getColor(CPATTERN_FOREGROUND1, CPATTERN_BACKGROUND1);
 
-			if (c2 == editorInfo.epmarkchn)
+			if (patSelContains(c2, p))	// single-channel mark or multi-channel block (gpatsel.c)
 			{
-
-				if (editorInfo.epmarkstart <= editorInfo.epmarkend)
-				{
-					if ((p >= editorInfo.epmarkstart) && (p <= editorInfo.epmarkend))
-					{
-						color = getColor(CSELECT_TO_COPY_FOREGROUND, CSELECT_TO_COPY_BACKGROUND);
-						colorNoChange++;
-					}
-				}
-				else if ((p <= editorInfo.epmarkstart) && (p >= editorInfo.epmarkend))
-				{
-					color = getColor(CSELECT_TO_COPY_FOREGROUND, CSELECT_TO_COPY_BACKGROUND);
-					colorNoChange++;
-				}
+				color = getColor(CSELECT_TO_COPY_FOREGROUND, CSELECT_TO_COPY_BACKGROUND);
+				colorNoChange++;
 			}
 
 

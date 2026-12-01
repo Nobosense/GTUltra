@@ -708,6 +708,8 @@ int main(int argc, char** argv)
 	editorInfo.editmode = EDIT_PATTERN;
 	editorInfo.epoctave = 2;
 	editorInfo.epmarkchn = -1;
+	editorInfo.epmarkchnfrom = -1;
+	editorInfo.epmarkchnto = -1;
 	editorInfo.esmarkchn = -1;
 	editorInfo.esmarkchnend = -1;
 	editorInfo.etlock = 0;		// was 1. changed to 0 for LMAN mode (tables unlocked)
@@ -1400,12 +1402,21 @@ void docommand(void)
 	generalcommands(gt);
 }
 
+// Pattern block selection by mouse drag (see gpatsel.c)
+static int patDragActive = 0;
+static int patDragAnchorChn = 0;
+static int patDragAnchorRow = 0;
+
 void mousecommands(GTOBJECT* gt)
 {
 	int c;
 	int c2 = getActualChannel(editorInfo.esnum, editorInfo.epchn);	// 0-12
 	//	int songNum = getActualSongNumber(editorInfo.esnum, c2);
 	//	int c3 = c % 6;
+
+	if (!prevmouseb || !mouseb)
+		patDragActive = 0;	// every new press starts without a drag in progress; release ends it
+	patSelFreezeView = patDragActive;
 
 
 	if (!mouseb)
@@ -1536,10 +1547,34 @@ void mousecommands(GTOBJECT* gt)
 
 					editorInfo.editmode = EDIT_PATTERN;
 
+					// Left button: drag selects a block across channels, SHIFT+click extends from the cursor
+					if (mouseb & MOUSEB_LEFT)
+					{
+						if (!prevmouseb)
+						{
+							patDragActive = 1;
+							patSelFreezeView = 1;
+							if (shiftpressed && !ctrlpressed)
+							{
+								patDragAnchorChn = editorInfo.epchn;
+								patDragAnchorRow = editorInfo.eppos;
+								patSelSetBlock(gt, patDragAnchorChn, patDragAnchorRow, c, newpos);
+							}
+							else
+							{
+								patDragAnchorChn = c;
+								patDragAnchorRow = newpos;
+							}
+						}
+						else if (patDragActive && (c != patDragAnchorChn || newpos != patDragAnchorRow))
+							patSelSetBlock(gt, patDragAnchorChn, patDragAnchorRow, c, newpos);	// cursor row stays put so the view doesn't scroll under the mouse
+					}
+
 					if ((mouseb & (MOUSEB_RIGHT | MOUSEB_MIDDLE)) && (!prevmouseb))
 					{
 						if ((editorInfo.epmarkchn != c) || (newpos != editorInfo.epmarkend))
 						{
+							patSelDropMulti();
 							editorInfo.epmarkchn = c;
 							editorInfo.epmarkstart = editorInfo.epmarkend = newpos;
 						}
