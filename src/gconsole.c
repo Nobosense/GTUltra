@@ -19,6 +19,10 @@ unsigned int *prevcolorbuffer = NULL;
 
 unsigned char *chardata = NULL;
 
+static const unsigned char *overlayPixels = NULL;
+static int overlayX, overlayY, overlayW, overlayH;	// in character cells
+static int overlayDirty = 0;
+
 int key = 0;
 int rawkey = 0;
 int shiftpressed = 0;
@@ -465,6 +469,56 @@ void printbg(int x, int y, int color, int length)
 	}
 }
 
+static void markCellsForRedraw(int cx, int cy, int cw, int ch)
+{
+	for (int y = cy; y < cy + ch && y < MAX_ROWS; y++)
+		for (int x = cx; x < cx + cw && x < MAX_COLUMNS; x++)
+		{
+			if (!prevscrbuffer) return;
+			prevscrbuffer[y * MAX_COLUMNS + x] = 0xffffffff;
+			prevcolorbuffer[y * MAX_COLUMNS + x] = 0xffffffff;
+		}
+}
+
+void overlaySet(int cx, int cy, int cw, int ch, const unsigned char *pixels)
+{
+	if (pixels == overlayPixels && cx == overlayX && cy == overlayY && cw == overlayW && ch == overlayH)
+		return;
+	if (overlayPixels)
+		markCellsForRedraw(overlayX, overlayY, overlayW, overlayH);	// wipe the old overlay
+	overlayPixels = pixels;
+	overlayX = cx;
+	overlayY = cy;
+	overlayW = cw;
+	overlayH = ch;
+	overlayDirty = 1;
+}
+
+void overlayChanged(void)
+{
+	if (overlayPixels)
+	{
+		markCellsForRedraw(overlayX, overlayY, overlayW, overlayH);	// text underneath is redrawn, then the overlay on top
+		overlayDirty = 1;
+	}
+}
+
+static void drawOverlay(void)
+{
+	int pw = overlayW * fontwidth;
+	int ph = overlayH * fontheight;
+	for (int y = 0; y < ph; y++)
+	{
+		const unsigned char *src = overlayPixels + y * pw;
+		unsigned char *dst = (unsigned char*)gfx_screen->pixels + (overlayY * fontheight + y) * gfx_screen->pitch + overlayX * fontwidth;
+		for (int x = 0; x < pw; x++)
+		{
+			if (src[x])
+				dst[x] = src[x];
+		}
+	}
+}
+
 void fliptoscreen(void)
 {
 	unsigned *sptr = scrbuffer;
@@ -525,6 +579,8 @@ void fliptoscreen(void)
 
 				region[y] = 1;
 				regionschanged = 1;
+				if (overlayPixels && y >= overlayY && y < overlayY + overlayH && x >= overlayX && x < overlayX + overlayW)
+					overlayDirty = 1;	// a cell under the overlay was redrawn: put the overlay back on top
 
 				{
 
@@ -736,6 +792,13 @@ void fliptoscreen(void)
 
 	}
 
+
+	if (overlayPixels && overlayDirty)
+	{
+		drawOverlay();
+		overlayDirty = 0;
+		regionschanged = 1;	// overlay may have covered the mouse pointer
+	}
 
 	// Redraw mouse if text was redrawn
 	if (regionschanged)

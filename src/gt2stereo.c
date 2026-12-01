@@ -1088,6 +1088,11 @@ void waitkeymouse(GTOBJECT* gt)
 			forceKeys = 0;
 #endif
 
+		if (win_mousewheel && instrViewTakeWheel(win_mousewheel))
+		{
+			win_mousewheel = 0;	// handled by the instrument view in mousecommands()
+			break;
+		}
 		if (win_mousewheel)
 		{
 			int keyUp = KEY_UP;
@@ -1324,7 +1329,7 @@ void docommand(void)
 
 
 
-		if (mouseTrackModify(EDIT_INSTRUMENT))
+		if (!instrViewDragging() && mouseTrackModify(EDIT_INSTRUMENT))	// a view drag is recorded as one undo step on release
 		{
 			undoAreaSetCheckForChange(UNDO_AREA_INSTRUMENTS, editorInfo.einum, UNDO_AREA_DIRTY_CHECK);
 		}
@@ -1428,6 +1433,9 @@ void mousecommands(GTOBJECT* gt)
 	}
 
 	if (mouseTransportBar(gt))
+		return;
+
+	if (instrViewMouse(gt))
 		return;
 
 	/*
@@ -2269,7 +2277,11 @@ void generalcommands(GTOBJECT* gt)
 		break;
 
 	case KEY_F7:
-		if (!shiftOrCtrlPressed)
+		if (bothShiftAndCtrlPressed)
+		{
+			instrViewToggle();
+		}
+		else if (!shiftOrCtrlPressed)
 		{
 			if (editorInfo.editmode == EDIT_INSTRUMENT)
 				editorInfo.editmode = EDIT_TABLES;

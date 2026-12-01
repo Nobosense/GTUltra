@@ -116,6 +116,9 @@ void onlinehelp(int standalone,int context,GTOBJECT *gt)
     "SHIFT+X,C,V Cut,copy,paste instr./table",
     "SHIFT+DEL Delete instrument+tabledata",
     "SHIFT+RET Convert vibrato parameter",
+    "CTRL+SHIFT+F7 (or >>) Visual editor:",
+    " drag/wheel values, click bars & bits,",
+    " right-click table pointer = go to table",
     NULL
   };
 

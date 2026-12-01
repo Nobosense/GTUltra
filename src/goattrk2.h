@@ -29,6 +29,8 @@
 #include "gpatsel.h"
 #include "gorder.h"
 #include "ginstr.h"
+#include "ginstrmodel.h"
+#include "ginstrview.h"
 #include "gtable.h"
 #include "ginfo.h"
 #include "gundo.h"

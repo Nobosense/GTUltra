@@ -113,7 +113,8 @@ void printstatus(GTOBJECT *gt)
 	displayTopBar(menu, cc);
 	displayTransportBar(gt);
 	updateDisplayWhenFollowingAndPlaying(gt);
-	displayPattern(gt);
+	if (!instrViewUpdate(gt))		// visual instrument editor shares the pattern area
+		displayPattern(gt);
 	//	printtext(4, 4, getColor(CORDER_INST_TABLE_EDITING, 0), debugtext);
 
 	if (editorInfo.expandOrderListView != lastExpandOrderListView)
