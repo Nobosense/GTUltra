@@ -4952,7 +4952,7 @@ void validateStereoMode()
 
 
 
-char backupFolderName[MAX_FILENAME];
+char backupFolderName[MAX_PATHNAME];
 
 void saveBackupSong()
 {
