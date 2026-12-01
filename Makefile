@@ -67,5 +67,7 @@ unit-test:
 	@mkdir -p tests/unit/build
 	$(CC) $(UNIT_CFLAGS) -o tests/unit/build/test_patsel tests/unit/test_patsel.c $(SRC_DIR)/gpatsel.c -lm
 	$(CC) $(UNIT_CFLAGS) -o tests/unit/build/test_instrmodel tests/unit/test_instrmodel.c $(SRC_DIR)/ginstrmodel.c -lm
+	$(CC) $(UNIT_CFLAGS) -o tests/unit/build/test_tablemodel tests/unit/test_tablemodel.c $(SRC_DIR)/gtablemodel.c -lm
 	ASAN_OPTIONS=detect_leaks=0 ./tests/unit/build/test_patsel
 	ASAN_OPTIONS=detect_leaks=0 ./tests/unit/build/test_instrmodel
+	ASAN_OPTIONS=detect_leaks=0 ./tests/unit/build/test_tablemodel
